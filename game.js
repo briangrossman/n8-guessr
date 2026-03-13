@@ -46,14 +46,12 @@ const state = {
   totalScore: 0,
   roundResults: [],
 
-  // Per-round guess state
   pinPlaced: false,
   sliderMoved: false,
   guessLat: null,
   guessLng: null,
   guessYear: 2010,
 
-  // Leaflet instances
   guessMap: null,
   guessMarker: null,
   resultMap: null,
@@ -124,6 +122,7 @@ function preloadImages() {
 
 function startRound(index) {
   const round = state.shuffledRounds[index];
+  const total = state.shuffledRounds.length;
 
   // Reset per-round state
   state.pinPlaced = false;
@@ -132,35 +131,32 @@ function startRound(index) {
   state.guessLng = null;
   state.guessYear = 2010;
 
-  // Update HUD
-  document.getElementById('round-label').textContent =
-    `Round ${index + 1} of ${state.shuffledRounds.length}`;
-  document.getElementById('hud-score').textContent =
-    `${formatNum(state.totalScore)} pts`;
+  // Update HUD (TimeGuessr-style: "1/5" format)
+  document.getElementById('round-label').textContent = `${index + 1}/${total}`;
+  document.getElementById('hud-score').textContent = formatNum(state.totalScore);
 
-  // Load photo (fade)
+  // Load photo with fade
   const photo = document.getElementById('round-photo');
   photo.style.opacity = '0';
   photo.onload = () => { photo.style.opacity = '1'; };
   photo.src = `images/${round.filename}`;
 
-  // Reset slider
+  // Reset slider to 2010 (middle of 1990–2030)
   const slider = document.getElementById('year-slider');
   slider.value = 2010;
   document.getElementById('year-value').textContent = '2010';
 
-  // Reset submit
   updateSubmitButton();
 
-  // Reset map card
-  const mapCard = document.getElementById('map-card');
-  mapCard.classList.remove('map-expanded');
-  mapCard.classList.add('map-collapsed');
-
-  // Initialize guess map
+  // Initialize the always-visible guess map
   initGuessMap();
 
   showScreen('screen-game');
+
+  // Call invalidateSize after screen is visible
+  setTimeout(() => {
+    if (state.guessMap) state.guessMap.invalidateSize();
+  }, 80);
 }
 
 // ===================== GUESS MAP =====================
@@ -189,23 +185,12 @@ function initGuessMap() {
   });
 }
 
-function expandMapCard() {
-  const card = document.getElementById('map-card');
-  if (card.classList.contains('map-expanded')) return;
-  card.classList.remove('map-collapsed');
-  card.classList.add('map-expanded');
-  // Must call invalidateSize after CSS transition completes (320ms)
-  setTimeout(() => {
-    if (state.guessMap) state.guessMap.invalidateSize();
-  }, 340);
-}
-
 function makeGuessMarkerIcon() {
   return L.divIcon({
     className: '',
     html: '<div class="marker-pin guess"></div>',
-    iconSize: [18, 18],
-    iconAnchor: [9, 18],
+    iconSize: [16, 16],
+    iconAnchor: [8, 16],
   });
 }
 
@@ -240,7 +225,7 @@ function updateSubmitButton() {
   btn.disabled = !ready;
 
   if (!state.pinPlaced && !state.sliderMoved) {
-    hint.textContent = 'Drop a pin & move the year slider';
+    hint.textContent = 'Drop a pin on the map & move the year slider';
   } else if (!state.pinPlaced) {
     hint.textContent = 'Click the map to drop a pin';
   } else if (!state.sliderMoved) {
@@ -282,16 +267,17 @@ function submitGuess() {
 
 // ===================== RESULT SCREEN =====================
 function showResultScreen(result) {
-  const isLast = state.currentRound === state.shuffledRounds.length - 1;
+  const total = state.shuffledRounds.length;
+  const isLast = state.currentRound === total - 1;
 
   document.getElementById('result-round-label').textContent =
-    `Round ${result.round} of ${state.shuffledRounds.length}`;
+    `Round ${result.round} of ${total}`;
   document.getElementById('result-description').textContent = result.description;
   document.getElementById('result-location-score').textContent = formatNum(result.locationScore);
   document.getElementById('result-year-score').textContent = formatNum(result.yearScore);
   document.getElementById('result-round-total').textContent = formatNum(result.roundTotal);
   document.getElementById('result-cumulative').textContent =
-    `${formatNum(state.totalScore)} / ${formatNum(state.shuffledRounds.length * 10000)}`;
+    `${formatNum(state.totalScore)} / ${formatNum(total * 10000)} total`;
 
   const distLabel = result.distKm < 1
     ? 'Exact location!'
@@ -301,15 +287,16 @@ function showResultScreen(result) {
   const yearDiff = result.guessYear - result.actualYear;
   let yearLabel;
   if (yearDiff === 0) {
-    yearLabel = 'Exact year!';
+    yearLabel = `Exact year! (${result.actualYear})`;
   } else if (yearDiff > 0) {
-    yearLabel = `Guessed ${result.guessYear} · ${yearDiff} year${yearDiff > 1 ? 's' : ''} too late`;
+    yearLabel = `Guessed ${result.guessYear} · ${yearDiff}yr too late`;
   } else {
-    yearLabel = `Guessed ${result.guessYear} · ${Math.abs(yearDiff)} year${Math.abs(yearDiff) > 1 ? 's' : ''} too early`;
+    yearLabel = `Guessed ${result.guessYear} · ${Math.abs(yearDiff)}yr too early`;
   }
   document.getElementById('result-year-detail').textContent = yearLabel;
 
-  document.getElementById('btn-next').textContent = isLast ? 'See Final Score' : 'Next Round';
+  document.getElementById('btn-next').textContent =
+    isLast ? 'See Final Score' : 'Next Round';
 
   showScreen('screen-result');
   initResultMap(result);
@@ -319,8 +306,8 @@ function makeActualMarkerIcon() {
   return L.divIcon({
     className: '',
     html: '<div class="marker-pin actual"></div>',
-    iconSize: [18, 18],
-    iconAnchor: [9, 18],
+    iconSize: [16, 16],
+    iconAnchor: [8, 16],
   });
 }
 
@@ -340,33 +327,26 @@ function initResultMap(result) {
     maxZoom: 19,
   }).addTo(state.resultMap);
 
-  // Actual location marker (green)
   L.marker([result.actualLat, result.actualLng], { icon: makeActualMarkerIcon() })
     .addTo(state.resultMap)
     .bindPopup('<strong>Actual location</strong>')
     .openPopup();
 
-  // Guess marker (red)
   L.marker([result.guessLat, result.guessLng], { icon: makeGuessMarkerIcon() })
     .addTo(state.resultMap)
-    .bindPopup(`Your guess`);
+    .bindPopup('Your guess');
 
-  // Dashed line between points
   L.polyline(
     [[result.actualLat, result.actualLng], [result.guessLat, result.guessLng]],
-    { color: '#f5c518', weight: 2, dashArray: '8, 6', opacity: 0.8 }
+    { color: '#c0473c', weight: 2, dashArray: '8, 6', opacity: 0.8 }
   ).addTo(state.resultMap);
 
-  // Fit both markers in view
   const bounds = L.latLngBounds(
     [result.actualLat, result.actualLng],
     [result.guessLat, result.guessLng]
   );
-
-  // Expand bounds slightly if points are very close (prevents extreme zoom)
   state.resultMap.fitBounds(bounds, { padding: [60, 60], maxZoom: 10 });
 
-  // invalidateSize after screen is visible
   setTimeout(() => {
     if (state.resultMap) state.resultMap.invalidateSize();
   }, 120);
@@ -384,22 +364,16 @@ function nextRound() {
 }
 
 function showFinalScreen() {
+  const total = state.shuffledRounds.length;
+  const maxScore = total * 10000;
+
   document.getElementById('final-score-number').textContent = formatNum(state.totalScore);
-  document.getElementById('final-score-number').parentElement
-    .querySelector('.final-score-denom').textContent =
-    `/ ${formatNum(state.shuffledRounds.length * 10000)}`;
+  document.querySelector('.final-denom').textContent = `/ ${formatNum(maxScore)}`;
 
-  // Grade
-  const pct = state.totalScore / (state.shuffledRounds.length * 10000);
-  let grade;
-  if (pct >= 0.90) grade = 'Seesaw Legend';
-  else if (pct >= 0.75) grade = 'Expert Explorer';
-  else if (pct >= 0.55) grade = 'Seasoned Traveler';
-  else if (pct >= 0.35) grade = 'Weekend Wanderer';
-  else grade = 'Armchair Adventurer';
-  document.getElementById('final-grade').textContent = grade;
+  // Always "Best of luck Nate!"
+  document.getElementById('final-grade').textContent = 'Best of luck Nate!';
 
-  // Table
+  // Per-round table
   const tbody = document.getElementById('final-breakdown-body');
   tbody.innerHTML = '';
   let totalLoc = 0, totalYr = 0;
@@ -434,17 +408,8 @@ function resetGame() {
 
 // ===================== EVENT WIRING =====================
 document.addEventListener('DOMContentLoaded', () => {
-  // Start button
   document.getElementById('btn-start').addEventListener('click', startGame);
 
-  // Map card expand on click (collapsed state only)
-  document.getElementById('map-card').addEventListener('click', function (e) {
-    if (this.classList.contains('map-collapsed')) {
-      expandMapCard();
-    }
-  });
-
-  // Year slider
   const slider = document.getElementById('year-slider');
   slider.addEventListener('input', () => {
     const val = parseInt(slider.value, 10);
@@ -454,12 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateSubmitButton();
   });
 
-  // Submit
   document.getElementById('btn-submit').addEventListener('click', submitGuess);
-
-  // Next round
   document.getElementById('btn-next').addEventListener('click', nextRound);
-
-  // Play again
   document.getElementById('btn-play-again').addEventListener('click', resetGame);
 });

@@ -3,129 +3,126 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>n8 Guessr</title>
+  <title>n8GUESSR</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
   <!-- ===================== SCREEN: START ===================== -->
   <div id="screen-start" class="screen active">
-    <div class="start-bg"></div>
     <div class="start-content">
-      <div class="start-logo">n8</div>
-      <h1 class="start-title">GUESSR</h1>
+      <h1 class="start-title">n8GUESSR</h1>
       <p class="start-subtitle">Guess where and when Nate's photos were taken</p>
-      <button id="btn-start" class="btn-primary">Play</button>
+      <div class="start-actions">
+        <button id="btn-start" class="btn-play">Play</button>
+      </div>
     </div>
   </div>
 
   <!-- ===================== SCREEN: GAME ===================== -->
   <div id="screen-game" class="screen">
 
-    <!-- Full-screen photo background -->
-    <div id="photo-bg">
-      <img id="round-photo" src="" alt="" />
-    </div>
-
-    <!-- HUD overlay: top bar -->
-    <div id="hud">
-      <span id="round-label">Round 1 of 5</span>
-      <span id="hud-score">0 pts</span>
-    </div>
-
-    <!-- Floating map card: bottom-left -->
-    <div id="map-card" class="map-collapsed">
-      <div id="map-hint">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-          <circle cx="12" cy="10" r="3"/>
-        </svg>
-        <span>Click to place pin</span>
-      </div>
-      <div id="map-container"></div>
-    </div>
-
-    <!-- Bottom bar: year slider + submit -->
-    <div id="bottom-bar">
-      <div id="year-section">
-        <div id="year-display">
-          <span id="year-value">2010</span>
+    <!-- Top nav bar -->
+    <nav id="game-nav">
+      <div class="game-logo">n8GUESSR</div>
+      <div id="game-hud">
+        <div class="hud-block">
+          <div class="hud-label">Round</div>
+          <div class="hud-val" id="round-label">1/5</div>
         </div>
-        <div id="slider-wrap">
-          <span class="slider-end-label">1990</span>
-          <input type="range" id="year-slider" min="1990" max="2030" value="2010" step="1" />
-          <span class="slider-end-label">2030</span>
+        <div class="hud-block">
+          <div class="hud-label">Score</div>
+          <div class="hud-val" id="hud-score">0</div>
         </div>
       </div>
-      <div id="submit-section">
-        <button id="btn-submit" class="btn-primary" disabled>Submit Guess</button>
-        <div id="submit-hint">Drop a pin &amp; move the year slider</div>
-      </div>
-    </div>
+    </nav>
 
+    <!-- Main area: photo left, controls right -->
+    <div id="game-main">
+
+      <div id="photo-area">
+        <img id="round-photo" src="" alt="" />
+      </div>
+
+      <div id="controls-area">
+        <!-- Map always visible -->
+        <div id="map-container"></div>
+
+        <!-- Year display + slider -->
+        <div id="year-section">
+          <div id="year-display-box">
+            <span id="year-value">2010</span>
+          </div>
+          <div id="slider-wrap">
+            <span class="slider-end">1990</span>
+            <input type="range" id="year-slider" min="1990" max="2030" value="2010" step="1" />
+            <span class="slider-end">2030</span>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <div id="submit-section">
+          <button id="btn-submit" class="btn-submit" disabled>Submit Guess</button>
+          <div id="submit-hint">Drop a pin &amp; move the year slider</div>
+        </div>
+      </div>
+
+    </div>
   </div>
 
   <!-- ===================== SCREEN: RESULT ===================== -->
   <div id="screen-result" class="screen">
-
     <div id="result-map-container"></div>
 
     <div id="result-panel">
       <div id="result-header">
         <h2 id="result-round-label">Round 1</h2>
-        <div id="result-description"></div>
+        <p id="result-description"></p>
       </div>
 
       <div id="result-scores">
         <div class="score-block">
-          <div class="score-block-label">Location</div>
-          <div class="score-block-value" id="result-location-score">0</div>
-          <div class="score-block-detail" id="result-distance">0 km away</div>
+          <div class="score-label">Location</div>
+          <div class="score-val" id="result-location-score">0</div>
+          <div class="score-detail" id="result-distance"></div>
         </div>
-        <div class="score-divider"></div>
+        <div class="score-sep"></div>
         <div class="score-block">
-          <div class="score-block-label">Year</div>
-          <div class="score-block-value" id="result-year-score">0</div>
-          <div class="score-block-detail" id="result-year-detail">Guessed 2010 · Actual 2024</div>
+          <div class="score-label">Year</div>
+          <div class="score-val" id="result-year-score">0</div>
+          <div class="score-detail" id="result-year-detail"></div>
         </div>
-        <div class="score-divider"></div>
-        <div class="score-block total-block">
-          <div class="score-block-label">Round Total</div>
-          <div class="score-block-value accent" id="result-round-total">0</div>
-          <div class="score-block-detail" id="result-cumulative">0 / 50000</div>
+        <div class="score-sep"></div>
+        <div class="score-block score-total">
+          <div class="score-label">Total</div>
+          <div class="score-val accent" id="result-round-total">0</div>
+          <div class="score-detail" id="result-cumulative"></div>
         </div>
       </div>
 
-      <button id="btn-next" class="btn-primary btn-wide">Next Round</button>
+      <button id="btn-next" class="btn-action">Next Round</button>
     </div>
-
   </div>
 
   <!-- ===================== SCREEN: FINAL ===================== -->
   <div id="screen-final" class="screen">
     <div class="final-content">
-      <div class="final-header">
-        <div class="final-title">Game Over</div>
-        <div id="final-score-display">
-          <span id="final-score-number">0</span>
-          <span class="final-score-denom">/ 50000</span>
-        </div>
-        <div id="final-grade"></div>
+      <div class="final-logo">n8GUESSR</div>
+      <div id="final-score-display">
+        <span id="final-score-number">0</span>
+        <span class="final-denom">/ 50000</span>
       </div>
+      <div id="final-grade">Best of luck Nate!</div>
 
       <table id="final-breakdown">
         <thead>
-          <tr>
-            <th>#</th>
-            <th>Location</th>
-            <th>Year</th>
-            <th>Total</th>
-          </tr>
+          <tr><th>#</th><th>Location</th><th>Year</th><th>Total</th></tr>
         </thead>
         <tbody id="final-breakdown-body"></tbody>
         <tfoot>
-          <tr id="final-total-row">
+          <tr>
             <td>Total</td>
             <td id="ft-location">—</td>
             <td id="ft-year">—</td>
@@ -134,7 +131,7 @@
         </tfoot>
       </table>
 
-      <button id="btn-play-again" class="btn-primary btn-wide">Play Again</button>
+      <button id="btn-play-again" class="btn-action">Play Again</button>
     </div>
   </div>
 
