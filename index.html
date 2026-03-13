@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>n8 Guessr</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===================== SCREEN: START ===================== -->
+  <div id="screen-start" class="screen active">
+    <div class="start-bg"></div>
+    <div class="start-content">
+      <div class="start-logo">n8</div>
+      <h1 class="start-title">GUESSR</h1>
+      <p class="start-subtitle">Guess where and when Nate's photos were taken</p>
+      <button id="btn-start" class="btn-primary">Play</button>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN: GAME ===================== -->
+  <div id="screen-game" class="screen">
+
+    <!-- Full-screen photo background -->
+    <div id="photo-bg">
+      <img id="round-photo" src="" alt="" />
+    </div>
+
+    <!-- HUD overlay: top bar -->
+    <div id="hud">
+      <span id="round-label">Round 1 of 5</span>
+      <span id="hud-score">0 pts</span>
+    </div>
+
+    <!-- Floating map card: bottom-left -->
+    <div id="map-card" class="map-collapsed">
+      <div id="map-hint">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+        <span>Click to place pin</span>
+      </div>
+      <div id="map-container"></div>
+    </div>
+
+    <!-- Bottom bar: year slider + submit -->
+    <div id="bottom-bar">
+      <div id="year-section">
+        <div id="year-display">
+          <span id="year-value">2010</span>
+        </div>
+        <div id="slider-wrap">
+          <span class="slider-end-label">1990</span>
+          <input type="range" id="year-slider" min="1990" max="2030" value="2010" step="1" />
+          <span class="slider-end-label">2030</span>
+        </div>
+      </div>
+      <div id="submit-section">
+        <button id="btn-submit" class="btn-primary" disabled>Submit Guess</button>
+        <div id="submit-hint">Drop a pin &amp; move the year slider</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== SCREEN: RESULT ===================== -->
+  <div id="screen-result" class="screen">
+
+    <div id="result-map-container"></div>
+
+    <div id="result-panel">
+      <div id="result-header">
+        <h2 id="result-round-label">Round 1</h2>
+        <div id="result-description"></div>
+      </div>
+
+      <div id="result-scores">
+        <div class="score-block">
+          <div class="score-block-label">Location</div>
+          <div class="score-block-value" id="result-location-score">0</div>
+          <div class="score-block-detail" id="result-distance">0 km away</div>
+        </div>
+        <div class="score-divider"></div>
+        <div class="score-block">
+          <div class="score-block-label">Year</div>
+          <div class="score-block-value" id="result-year-score">0</div>
+          <div class="score-block-detail" id="result-year-detail">Guessed 2010 · Actual 2024</div>
+        </div>
+        <div class="score-divider"></div>
+        <div class="score-block total-block">
+          <div class="score-block-label">Round Total</div>
+          <div class="score-block-value accent" id="result-round-total">0</div>
+          <div class="score-block-detail" id="result-cumulative">0 / 50000</div>
+        </div>
+      </div>
+
+      <button id="btn-next" class="btn-primary btn-wide">Next Round</button>
+    </div>
+
+  </div>
+
+  <!-- ===================== SCREEN: FINAL ===================== -->
+  <div id="screen-final" class="screen">
+    <div class="final-content">
+      <div class="final-header">
+        <div class="final-title">Game Over</div>
+        <div id="final-score-display">
+          <span id="final-score-number">0</span>
+          <span class="final-score-denom">/ 50000</span>
+        </div>
+        <div id="final-grade"></div>
+      </div>
+
+      <table id="final-breakdown">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Location</th>
+            <th>Year</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="final-breakdown-body"></tbody>
+        <tfoot>
+          <tr id="final-total-row">
+            <td>Total</td>
+            <td id="ft-location">—</td>
+            <td id="ft-year">—</td>
+            <td id="ft-total">0</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <button id="btn-play-again" class="btn-primary btn-wide">Play Again</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
